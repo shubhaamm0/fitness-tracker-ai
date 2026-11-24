@@ -8,6 +8,7 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -27,68 +28,80 @@ public class GeminiAiService {
     @Value("${spring.ai.openai.chat.options.model:gemini-3.8-flash}")
     private String modelName;
 
+    @Value("${spring.ai.openai.chat.options.fallback-model:}")
+    private String fallbackModelName;
+
     @Autowired
     public GeminiAiService(ChatModel chatModel) {
         this.chatModel = chatModel;
     }
 
     public String generateResponse(String systemPrompt, String userPrompt) {
+        List<Message> messages = new ArrayList<>();
+        if (systemPrompt != null && !systemPrompt.isBlank()) {
+            messages.add(new SystemMessage(systemPrompt));
+        }
+        messages.add(new UserMessage(userPrompt));
+        return executeChat(messages, "request to Gemini AI using model: " + modelName);
+    }
+
+    public String generateConversationResponse(String systemPrompt, List<Message> historyMessages, String currentMessage) {
+        List<Message> messages = new ArrayList<>();
+        if (systemPrompt != null && !systemPrompt.isBlank()) {
+            messages.add(new SystemMessage(systemPrompt));
+        }
+        if (historyMessages != null) {
+            messages.addAll(historyMessages);
+        }
+        messages.add(new UserMessage(currentMessage));
+        return executeChat(messages, "conversation request to Gemini AI (" + messages.size() + " messages total)");
+    }
+
+    private String executeChat(List<Message> messages, String logContext) {
         validateConfiguration();
         try {
-            List<Message> messages = new ArrayList<>();
-            if (systemPrompt != null && !systemPrompt.isBlank()) {
-                messages.add(new SystemMessage(systemPrompt));
-            }
-            messages.add(new UserMessage(userPrompt));
-
-            Prompt prompt = new Prompt(messages);
-            log.info("Sending request to Gemini AI using model: {}", modelName);
-            ChatResponse response = chatModel.call(prompt);
-
-            if (response != null && response.getResult() != null && response.getResult().getOutput() != null) {
-                String text = response.getResult().getOutput().getText();
-                if (text != null && !text.isBlank()) {
-                    return text;
-                }
-            }
-            throw new AiServiceException("Received empty response from Gemini AI.");
+            log.info("Sending {}", logContext);
+            return extractResponseText(chatModel.call(new Prompt(messages)));
         } catch (AiServiceException e) {
             throw e;
         } catch (Exception ex) {
+            if (isTransientAvailabilityError(ex) && hasFallbackModel()) {
+                String fallback = fallbackModelName.trim();
+                log.warn("Primary model {} failed with transient availability error; retrying with fallback model {}", modelName, fallback);
+                try {
+                    Prompt fallbackPrompt = new Prompt(messages, OpenAiChatOptions.builder().model(fallback).build());
+                    return extractResponseText(chatModel.call(fallbackPrompt));
+                } catch (AiServiceException e) {
+                    throw e;
+                } catch (Exception fallbackEx) {
+                    handleException(fallbackEx);
+                    return null;
+                }
+            }
             handleException(ex);
             return null;
         }
     }
 
-    public String generateConversationResponse(String systemPrompt, List<Message> historyMessages, String currentMessage) {
-        validateConfiguration();
-        try {
-            List<Message> messages = new ArrayList<>();
-            if (systemPrompt != null && !systemPrompt.isBlank()) {
-                messages.add(new SystemMessage(systemPrompt));
+    private String extractResponseText(ChatResponse response) {
+        if (response != null && response.getResult() != null && response.getResult().getOutput() != null) {
+            String text = response.getResult().getOutput().getText();
+            if (text != null && !text.isBlank()) {
+                return text;
             }
-            if (historyMessages != null) {
-                messages.addAll(historyMessages);
-            }
-            messages.add(new UserMessage(currentMessage));
-
-            Prompt prompt = new Prompt(messages);
-            log.info("Sending conversation request to Gemini AI ({} messages total)", messages.size());
-            ChatResponse response = chatModel.call(prompt);
-
-            if (response != null && response.getResult() != null && response.getResult().getOutput() != null) {
-                String text = response.getResult().getOutput().getText();
-                if (text != null && !text.isBlank()) {
-                    return text;
-                }
-            }
-            throw new AiServiceException("Received empty response from Gemini AI.");
-        } catch (AiServiceException e) {
-            throw e;
-        } catch (Exception ex) {
-            handleException(ex);
-            return null;
         }
+        throw new AiServiceException("Received empty response from Gemini AI.");
+    }
+
+    private boolean hasFallbackModel() {
+        return fallbackModelName != null && !fallbackModelName.isBlank()
+                && !fallbackModelName.trim().equalsIgnoreCase(modelName);
+    }
+
+    private boolean isTransientAvailabilityError(Exception ex) {
+        String msg = ex.getMessage() != null ? ex.getMessage().toLowerCase() : "";
+        return msg.contains("503") || msg.contains("unavailable") || msg.contains("high demand")
+                || msg.contains("overloaded") || msg.contains("429") || msg.contains("resource_exhausted");
     }
 
     private void validateConfiguration() {
@@ -100,6 +113,9 @@ public class GeminiAiService {
     private void handleException(Exception ex) {
         log.error("Error communicating with Gemini AI: {}", ex.getMessage(), ex);
         String msg = ex.getMessage() != null ? ex.getMessage().toLowerCase() : "";
+        if (msg.contains("503") || msg.contains("unavailable") || msg.contains("high demand") || msg.contains("overloaded")) {
+            throw new AiServiceException("Gemini AI is temporarily experiencing high demand (503). Please wait a few moments and try again.", ex);
+        }
         if (msg.contains("429") || msg.contains("quota") || msg.contains("rate limit") || msg.contains("resource_exhausted")) {
             throw new AiServiceException("Gemini AI API rate limit reached or quota exceeded. Please wait a few moments before trying again.", ex);
         }
