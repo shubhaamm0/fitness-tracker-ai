@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+    <div th:fragment="sidebar(activePage)" id="sidebar" class="sidebar">
+        <div class="sidebar-brand">
+            <i class="bi bi-heart-pulse-fill fs-3"></i>
+            <span>FitPulse AI</span>
+        </div>
+
+        <div class="sidebar-nav">
+            <div class="nav-category">Core</div>
+            <a th:href="@{/dashboard}" class="sidebar-link" th:classappend="${activePage == 'dashboard'} ? 'active' : ''">
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span>Dashboard</span>
+            </a>
+            <a th:href="@{/activities}" class="sidebar-link" th:classappend="${activePage == 'activities'} ? 'active' : ''">
+                <i class="bi bi-activity"></i>
+                <span>Activity History</span>
+            </a>
+            <a th:href="@{/analytics}" class="sidebar-link" th:classappend="${activePage == 'analytics'} ? 'active' : ''">
+                <i class="bi bi-bar-chart-line-fill"></i>
+                <span>Analytics & Progress</span>
+            </a>
+
+            <div class="nav-category mt-3">AI Fitness Intelligence</div>
+            <a th:href="@{/ai/chat}" class="sidebar-link" th:classappend="${activePage == 'ai-chat'} ? 'active' : ''">
+                <i class="bi bi-chat-dots-fill"></i>
+                <span>AI Fitness Assistant</span>
+            </a>
+            <a th:href="@{/ai/recommendations}" class="sidebar-link" th:classappend="${activePage == 'ai-recommendations'} ? 'active' : ''">
+                <i class="bi bi-stars"></i>
+                <span>AI Recommendations</span>
+            </a>
+            <a th:href="@{/ai/workout-plan}" class="sidebar-link" th:classappend="${activePage == 'workout-plan'} ? 'active' : ''">
+                <i class="bi bi-calendar2-week-fill"></i>
+                <span>Weekly Workout Plans</span>
+            </a>
+
+            <div class="nav-category mt-3">Developer</div>
+            <a th:href="@{/swagger-ui/index.html}" target="_blank" class="sidebar-link">
+                <i class="bi bi-code-slash"></i>
+                <span>Swagger / OpenAPI</span>
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="d-flex align-items-center gap-2 overflow-hidden">
+                <div class="stat-icon emerald rounded-circle" style="width: 36px; height: 36px; font-size: 1rem;">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <div class="text-truncate">
+                    <div class="fw-semibold text-truncate text-white" style="font-size: 0.85rem;" th:text="${user != null ? (user.firstName + ' ' + user.lastName) : 'Fitness User'}">User</div>
+                    <div class="text-secondary text-truncate" style="font-size: 0.75rem;" th:text="${user != null ? user.email : ''}">user@fitpulse.ai</div>
+                </div>
+            </div>
+            <a th:href="@{/logout}" class="btn btn-outline-danger btn-sm p-1 px-2" title="Logout">
+                <i class="bi bi-box-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</body>
+</html>

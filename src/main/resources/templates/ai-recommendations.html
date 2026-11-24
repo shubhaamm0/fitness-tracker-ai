@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Workout Recommendations - FitPulse AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <div th:replace="~{fragments/sidebar :: sidebar('ai-recommendations')}"></div>
+
+        <div class="main-content">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-outline-secondary d-lg-none" id="sidebarToggle">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <div>
+                        <h2 class="fw-bold mb-0 text-white">AI Workout Recommendations 🎯</h2>
+                        <p class="text-secondary small mb-0">Generate personalized workout routines tailored to your fitness targets.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Generator Input Card -->
+                <div class="col-lg-4">
+                    <div class="fitness-card">
+                        <h5 class="fw-bold mb-3 text-white"><i class="bi bi-sliders me-2 text-info"></i>Your Preferences</h5>
+                        <form onsubmit="generateRecommendations(event)">
+                            <div class="mb-3">
+                                <label class="form-label text-secondary small fw-semibold">Primary Fitness Goal</label>
+                                <select id="fitnessGoal" class="form-select bg-dark text-white border-secondary" required>
+                                    <option value="Fat Loss & Calorie Burn">🔥 Fat Loss & Calorie Burn</option>
+                                    <option value="Muscle Hypertrophy & Strength">💪 Muscle Hypertrophy & Strength</option>
+                                    <option value="Cardiovascular Endurance">🏃 Cardiovascular Endurance</option>
+                                    <option value="Functional Fitness & Mobility">🧘 Functional Fitness & Mobility</option>
+                                    <option value="General Health & Longevity">⚡ General Health & Longevity</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label text-secondary small fw-semibold">Current Fitness Level</label>
+                                <select id="fitnessLevel" class="form-select bg-dark text-white border-secondary">
+                                    <option value="Beginner">Beginner (0 - 6 months)</option>
+                                    <option value="Intermediate" selected>Intermediate (6 - 24 months)</option>
+                                    <option value="Advanced">Advanced (2+ years)</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label text-secondary small fw-semibold">Workout Days Per Week</label>
+                                <select id="targetDaysPerWeek" class="form-select bg-dark text-white border-secondary">
+                                    <option value="3">3 Days (Full Body / Rest)</option>
+                                    <option value="4" selected>4 Days (Upper / Lower)</option>
+                                    <option value="5">5 Days (Push / Pull / Legs)</option>
+                                    <option value="6">6 Days (Intensive)</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label text-secondary small fw-semibold">Preferred Style</label>
+                                <select id="preferredActivityType" class="form-select bg-dark text-white border-secondary">
+                                    <option th:each="actType : ${activityTypes}" th:value="${actType}" th:text="${actType}"></option>
+                                </select>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label text-secondary small fw-semibold">Additional Notes (Optional)</label>
+                                <textarea id="additionalNotes" class="form-control" rows="2" placeholder="e.g. recovering from mild shoulder strain, dumbbell only..."></textarea>
+                            </div>
+
+                            <button type="submit" id="genBtn" class="btn btn-fitness w-100 py-2">
+                                <i class="bi bi-stars me-2"></i>Generate Recommendations
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Recommendation Output Display -->
+                <div class="col-lg-8">
+                    <div id="resultsCard" class="fitness-card h-100">
+                        <div id="placeholderState" class="text-center py-5 text-secondary">
+                            <i class="bi bi-magic fs-1 mb-2 d-block" style="color: var(--accent-emerald);"></i>
+                            <h5>Ready to Generate</h5>
+                            <p class="small">Configure your preferences on the left and click Generate to receive structured AI workout guidance.</p>
+                        </div>
+
+                        <div id="loadingState" class="text-center py-5 d-none">
+                            <div class="spinner-border text-info mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+                            <h5 class="text-white">Analyzing Fitness History & Designing Routine...</h5>
+                            <p class="text-secondary small">Gemini AI is calculating optimal volume, recovery, and progression.</p>
+                        </div>
+
+                        <div id="contentState" class="d-none">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4 class="fw-bold mb-0 text-white" id="outSummaryTitle">Workout Strategy</h4>
+                                <span class="badge bg-success bg-opacity-25 text-success">Personalized for You</span>
+                            </div>
+
+                            <div class="p-3 bg-dark rounded border border-secondary mb-4">
+                                <p class="text-white mb-0" id="outSummaryText"></p>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-dark rounded border border-secondary h-100">
+                                        <h6 class="fw-bold text-info mb-3"><i class="bi bi-fire me-2"></i>Recommended Routines</h6>
+                                        <ul class="list-unstyled mb-0 d-flex flex-column gap-2" id="outWorkouts"></ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-dark rounded border border-secondary h-100">
+                                        <h6 class="fw-bold text-warning mb-3"><i class="bi bi-calendar3 me-2"></i>Weekly Schedule</h6>
+                                        <ul class="list-unstyled mb-0 d-flex flex-column gap-2" id="outSchedule"></ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-dark rounded border border-secondary h-100">
+                                        <h6 class="fw-bold text-success mb-2"><i class="bi bi-heart-pulse me-2"></i>Recovery & Mobility</h6>
+                                        <ul class="list-unstyled mb-0 d-flex flex-column gap-1 small text-secondary" id="outRecovery"></ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-dark rounded border border-secondary h-100">
+                                        <h6 class="fw-bold text-danger mb-2"><i class="bi bi-shield-exclamation me-2"></i>Safety Guidelines</h6>
+                                        <ul class="list-unstyled mb-0 d-flex flex-column gap-1 small text-secondary" id="outSafety"></ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-2 px-3 bg-dark rounded border border-secondary text-secondary small d-flex align-items-center gap-2">
+                                <i class="bi bi-info-circle text-info"></i>
+                                <span id="outDisclaimer"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/main.js}"></script>
+    <script>
+        async function generateRecommendations(event) {
+            event.preventDefault();
+            const goal = document.getElementById('fitnessGoal').value;
+            const level = document.getElementById('fitnessLevel').value;
+            const days = parseInt(document.getElementById('targetDaysPerWeek').value);
+            const pref = document.getElementById('preferredActivityType').value;
+            const notes = document.getElementById('additionalNotes').value;
+
+            document.getElementById('placeholderState').classList.add('d-none');
+            document.getElementById('contentState').classList.add('d-none');
+            document.getElementById('loadingState').classList.remove('d-none');
+            document.getElementById('genBtn').disabled = true;
+
+            try {
+                const response = await fetch('/api/ai/recommendations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        fitnessGoal: goal,
+                        fitnessLevel: level,
+                        targetDaysPerWeek: days,
+                        preferredActivityType: pref,
+                        additionalNotes: notes
+                    })
+                });
+
+                document.getElementById('loadingState').classList.add('d-none');
+
+                if (response.ok) {
+                    const data = await response.json();
+                    renderResults(data);
+                } else {
+                    const err = await response.json();
+                    alert('Error: ' + (err.message || 'Failed to generate recommendations.'));
+                    document.getElementById('placeholderState').classList.remove('d-none');
+                }
+            } catch (e) {
+                document.getElementById('loadingState').classList.add('d-none');
+                document.getElementById('placeholderState').classList.remove('d-none');
+                alert('Network error connecting to AI service.');
+            } finally {
+                document.getElementById('genBtn').disabled = false;
+            }
+        }
+
+        function renderResults(data) {
+            document.getElementById('outSummaryText').innerText = data.summary;
+
+            populateList('outWorkouts', data.recommendedWorkouts, 'bi bi-check2 text-info');
+            populateList('outSchedule', data.weeklySchedule, 'bi bi-clock text-warning');
+            populateList('outRecovery', data.recoveryTips, 'bi bi-dot');
+            populateList('outSafety', data.safetyGuidelines, 'bi bi-dot');
+
+            document.getElementById('outDisclaimer').innerText = data.disclaimer;
+            document.getElementById('contentState').classList.remove('d-none');
+        }
+
+        function populateList(elementId, items, iconClass) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = '';
+            if (!items || items.length === 0) {
+                el.innerHTML = '<li class="text-secondary small">None provided</li>';
+                return;
+            }
+            items.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'd-flex align-items-start gap-2';
+                li.innerHTML = `<i class="${iconClass} mt-1"></i><span>${item}</span>`;
+                el.appendChild(li);
+            });
+        }
+    </script>
+</body>
+</html>

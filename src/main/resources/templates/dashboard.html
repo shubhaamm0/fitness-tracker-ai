@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness Dashboard - FitPulse AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Fragment -->
+        <div th:replace="~{fragments/sidebar :: sidebar('dashboard')}"></div>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <!-- Header bar with user welcome and quick actions -->
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-outline-secondary d-lg-none" id="sidebarToggle">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <div>
+                        <h2 class="fw-bold mb-0 text-white">
+                            Welcome back, <span th:text="${user.firstName}">User</span>! 👋
+                        </h2>
+                        <p class="text-secondary small mb-0">Here is your daily training progress and AI health breakdown.</p>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a th:href="@{/ai/chat}" class="btn btn-outline-info d-flex align-items-center gap-2">
+                        <i class="bi bi-robot"></i>Ask FitPulse AI
+                    </a>
+                    <button class="btn btn-fitness d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#logActivityModal">
+                        <i class="bi bi-plus-circle"></i>Log Workout
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Metric Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="fitness-card stat-card d-flex align-items-center gap-3">
+                        <div class="stat-icon emerald">
+                            <i class="bi bi-lightning-charge-fill"></i>
+                        </div>
+                        <div>
+                            <div class="text-secondary small fw-semibold">TOTAL WORKOUTS</div>
+                            <div class="fs-3 fw-bold text-white" th:text="${totalActivities}">0</div>
+                            <div class="text-success small"><i class="bi bi-arrow-up-right"></i> Logged sessions</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="fitness-card stat-card d-flex align-items-center gap-3">
+                        <div class="stat-icon cyan">
+                            <i class="bi bi-stopwatch-fill"></i>
+                        </div>
+                        <div>
+                            <div class="text-secondary small fw-semibold">ACTIVE TIME</div>
+                            <div class="fs-3 fw-bold text-white"><span th:text="${totalDuration}">0</span> <span class="fs-6 text-secondary">mins</span></div>
+                            <div class="text-info small"><i class="bi bi-check-circle"></i> Time invested</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="fitness-card stat-card d-flex align-items-center gap-3">
+                        <div class="stat-icon orange">
+                            <i class="bi bi-fire"></i>
+                        </div>
+                        <div>
+                            <div class="text-secondary small fw-semibold">CALORIES BURNED</div>
+                            <div class="fs-3 fw-bold text-white"><span th:text="${totalCalories}">0</span> <span class="fs-6 text-secondary">kcal</span></div>
+                            <div class="text-warning small"><i class="bi bi-graph-up"></i> Total burned</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Dashboard Row: Recent Workouts & AI Insights -->
+            <div class="row g-4">
+                <!-- Recent Workouts -->
+                <div class="col-lg-7">
+                    <div class="fitness-card h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0 text-white"><i class="bi bi-clock-history me-2 text-info"></i>Recent Workouts</h5>
+                            <a th:href="@{/activities}" class="text-info small text-decoration-none">View All</a>
+                        </div>
+
+                        <div th:if="${recentWorkouts == null || #lists.isEmpty(recentWorkouts)}" class="text-center py-5 text-secondary">
+                            <i class="bi bi-calendar-x fs-1 mb-2 d-block"></i>
+                            <p>No workouts recorded yet.</p>
+                            <button class="btn btn-sm btn-fitness" data-bs-toggle="modal" data-bs-target="#logActivityModal">
+                                Log your first workout
+                            </button>
+                        </div>
+
+                        <div th:if="${recentWorkouts != null && !#lists.isEmpty(recentWorkouts)}" class="table-responsive">
+                            <table class="table table-fitness align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Duration</th>
+                                        <th>Calories</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="workout : ${recentWorkouts}">
+                                        <td>
+                                            <span class="badge bg-dark border border-secondary text-info p-2" th:text="${workout.type}">CARDIO</span>
+                                        </td>
+                                        <td><span th:text="${workout.duration}">30</span> mins</td>
+                                        <td><span class="text-warning fw-semibold" th:text="${workout.caloriesBurned != null ? workout.caloriesBurned : '—'}">200</span> kcal</td>
+                                        <td class="text-secondary small" th:text="${workout.startTime != null ? #temporals.format(workout.startTime, 'MMM dd, HH:mm') : 'Recently'}">Nov 24</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Quick Recommendations & Plans -->
+                <div class="col-lg-5">
+                    <div class="fitness-card h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold mb-0 text-white">
+                                    <i class="bi bi-stars me-2" style="color: var(--accent-emerald);"></i>AI Fitness Intelligence
+                                </h5>
+                                <span class="badge bg-success bg-opacity-25 text-success">Powered by Gemini</span>
+                            </div>
+
+                            <p class="text-secondary small mb-4">
+                                FitPulse AI dynamically evaluates your logged physical activities to optimize progression, fatigue management, and consistency.
+                            </p>
+
+                            <!-- AI Feature Links -->
+                            <div class="d-flex flex-column gap-2 mb-4">
+                                <a th:href="@{/ai/recommendations}" class="p-3 rounded border border-secondary bg-dark text-decoration-none d-flex align-items-center justify-content-between">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="stat-icon emerald rounded-circle" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                                            <i class="bi bi-bullseye"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-white fw-semibold small">Get Workout Recommendations</div>
+                                            <div class="text-secondary" style="font-size: 0.75rem;">Tailored routines for your target goals</div>
+                                        </div>
+                                    </div>
+                                    <i class="bi bi-chevron-right text-secondary"></i>
+                                </a>
+
+                                <a th:href="@{/ai/workout-plan}" class="p-3 rounded border border-secondary bg-dark text-decoration-none d-flex align-items-center justify-content-between">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="stat-icon cyan rounded-circle" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                                            <i class="bi bi-calendar-check"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-white fw-semibold small">Generate Weekly Workout Plan</div>
+                                            <div class="text-secondary" style="font-size: 0.75rem;">Full 7-day training schedule</div>
+                                        </div>
+                                    </div>
+                                    <i class="bi bi-chevron-right text-secondary"></i>
+                                </a>
+
+                                <a th:href="@{/analytics}" class="p-3 rounded border border-secondary bg-dark text-decoration-none d-flex align-items-center justify-content-between">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="stat-icon purple rounded-circle" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                                            <i class="bi bi-graph-up-arrow"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-white fw-semibold small">Analyze Activity Trends</div>
+                                            <div class="text-secondary" style="font-size: 0.75rem;">AI-powered consistency score</div>
+                                        </div>
+                                    </div>
+                                    <i class="bi bi-chevron-right text-secondary"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded bg-dark border border-secondary" style="border-left: 4px solid var(--accent-emerald) !important;">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <i class="bi bi-shield-check text-success"></i>
+                                <span class="fw-semibold text-white small">AI Wellness Assurance</span>
+                            </div>
+                            <p class="text-secondary mb-0" style="font-size: 0.75rem;">
+                                All recommendations adhere to safe progressive overload guidelines. For any clinical injuries, consult a physician.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Logging Activity -->
+    <div class="modal fade" id="logActivityModal" tabindex="-1" aria-labelledby="logActivityModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold" id="logActivityModalLabel">
+                        <i class="bi bi-plus-circle text-success me-2"></i>Log Workout Activity
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form onsubmit="submitActivity(event)">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small fw-semibold">Activity Type</label>
+                            <select name="type" class="form-select bg-dark text-white border-secondary" required>
+                                <option th:each="actType : ${activityTypes}" th:value="${actType}" th:text="${actType}"></option>
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small fw-semibold">Duration (minutes)</label>
+                                <input type="number" name="duration" class="form-control" placeholder="45" min="1" max="1440" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small fw-semibold">Calories Burned</label>
+                                <input type="number" name="caloriesBurned" class="form-control" placeholder="350" min="0" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-fitness">Save Activity</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/main.js}"></script>
+</body>
+</html>
