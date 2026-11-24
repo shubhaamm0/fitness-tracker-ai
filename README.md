@@ -3,7 +3,7 @@
 [![Java](https://img.shields.io/badge/Java-17-orange.svg)](https://www.oracle.com/java/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.5-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![Spring AI](https://img.shields.io/badge/Spring%20AI-1.0.0-blue.svg)](https://spring.io/projects/spring-ai)
-[![Google Gemini](https://img.shields.io/badge/AI-Google%20Gemini%201.5%20Flash-4285F4.svg)](https://ai.google.dev/)
+[![Google Gemini](https://img.shields.io/badge/AI-Google%20Gemini%203.8%20Flash-4285F4.svg)](https://ai.google.dev/)
 [![MySQL](https://img.shields.io/badge/Database-MySQL%208.0-blue.svg)](https://www.mysql.com/)
 [![Thymeleaf](https://img.shields.io/badge/Frontend-Thymeleaf%20%2B%20Bootstrap%205-green.svg)](https://www.thymeleaf.org/)
 [![License](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
@@ -49,7 +49,7 @@ fitpulse-ai/
 | **Language** | Java | 17 (LTS) | Core backend language |
 | **Framework** | Spring Boot | 3.4.5 | Production web framework & DI container |
 | **AI Integration** | Spring AI (`spring-ai-starter-model-openai`) | 1.0.0 | Orchestrates communication with Gemini via OpenAI-compatible endpoints |
-| **AI Model** | Google Gemini 1.5 Flash | Free Tier | High-performance multimodal LLM for fitness coaching |
+| **AI Model** | Google Gemini 3.8 Flash | Free Tier | High-performance multimodal LLM for fitness coaching |
 | **Security** | Spring Security & JJWT | 0.13.0 | Stateless JWT authentication with dual Header/Cookie extraction |
 | **Database** | MySQL | 8.0 | Primary relational datastore with auto-DDL updating |
 | **ORM** | Spring Data JPA / Hibernate | 6.6.13 | Object-relational mapping, custom queries, JSON type mapping |
@@ -246,12 +246,12 @@ The application is configured through `application.properties` and supports dyna
 | `DB_PASSWORD` | Database password | `shubham461` |
 | `GEMINI_API_KEY` | Google Gemini API Key | *(empty - set via env)* |
 | `GEMINI_BASE_URL` | Gemini OpenAI-compatible base URL | `https://generativelanguage.googleapis.com/v1beta/openai` |
-| `GEMINI_MODEL` | Gemini model name | `gemini-1.5-flash` |
+| `GEMINI_MODEL` | Gemini model name | `gemini-3.8-flash` |
 | `JWT_SECRET` | 256-bit Base64 secret key for token signing | Built-in default (override in production) |
 | `JWT_EXPIRATION_MS` | JWT token validity in milliseconds | `172800000` (48 hours) |
 
 > [!TIP]
-> To get a free Google Gemini API key, visit [Google AI Studio](https://aistudio.google.com/) and generate a key for the Gemini 1.5 Flash model.
+> To get a free Google Gemini API key, visit [Google AI Studio](https://aistudio.google.com/) and generate a key for the Gemini 3.8 Flash model.
 
 ---
 

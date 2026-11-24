@@ -17,7 +17,7 @@ public class AiConfig {
     @Value("${spring.ai.openai.api-key:missing-key}")
     private String apiKey;
 
-    @Value("${spring.ai.openai.chat.options.model:gemini-1.5-flash}")
+    @Value("${spring.ai.openai.chat.options.model:gemini-3.8-flash}")
     private String modelName;
 
     @Value("${spring.ai.openai.chat.options.temperature:0.7}")
