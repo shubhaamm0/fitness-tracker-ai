@@ -181,8 +181,15 @@
                     const data = await response.json();
                     renderResults(data);
                 } else {
-                    const err = await response.json();
-                    alert('Error: ' + (err.message || 'Failed to generate recommendations.'));
+                    let errorMessage = `Failed to generate recommendations (HTTP ${response.status}).`;
+                    try {
+                        const raw = await response.text();
+                        if (raw) {
+                            const err = JSON.parse(raw);
+                            errorMessage = err.message || errorMessage;
+                        }
+                    } catch (_) {}
+                    alert('Error: ' + errorMessage);
                     document.getElementById('placeholderState').classList.remove('d-none');
                 }
             } catch (e) {
